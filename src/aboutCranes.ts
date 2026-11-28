@@ -1,10 +1,9 @@
 import * as T from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import modelUrl from "../origami_paper_crane_on_string.glb?url";
+import { aboutCraneCount, getCranePanels, loadAboutCraneModel } from "./aboutCraneModel";
 
 export async function createAboutCranes(dialog: HTMLDialogElement) {
   const canvas = dialog.querySelector("canvas")!;
-  const { scene: model } = await new GLTFLoader().loadAsync(modelUrl);
+  const model = (await loadAboutCraneModel()).clone();
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new T.Scene();
@@ -26,8 +25,8 @@ export async function createAboutCranes(dialog: HTMLDialogElement) {
   model.updateMatrixWorld(true);
   const stringBounds = new T.Box3().setFromObject(model.getObjectByName("pCylinder1")!);
   const string = stringBounds.getCenter(new T.Vector3());
-  const cranes = Array.from({ length: 4 }, (_, bird) => {
-    const panels = Array.from({ length: 12 }, (_, i) => model.getObjectByName("polySurface" + (12 * bird + i + 1))!);
+  const cranes = Array.from({ length: aboutCraneCount }, (_, bird) => {
+    const panels = getCranePanels(model, bird);
     const bounds = new T.Box3();
     panels.forEach(panel => bounds.expandByObject(panel));
     const center = bounds.getCenter(new T.Vector3());

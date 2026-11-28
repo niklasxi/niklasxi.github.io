@@ -2,6 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { ease, wave } from "./waves";
 import { createCraneOcean } from "./craneOcean";
+import { loadCraneFlock } from "./craneFlock";
 import { seabed } from "./environment";
 import grainUrl from "./assets/paper-grain.webp?url";
 import { createFlexiblePaper, createPaperSprings } from "./paperFlex";
@@ -9,7 +10,10 @@ import craneUrl from "../3d_origami_crane.glb?url";
 
 
 export async function loadCrane(landscape: Promise<T.Texture[]>, setupRenderer: T.WebGLRenderer) {
-  const { scene: model } = await new GLTFLoader().loadAsync(craneUrl);
+  const [{ scene: model }, flock] = await Promise.all([
+    new GLTFLoader().loadAsync(craneUrl),
+    loadCraneFlock().catch(error => console.warn("The companion cranes could not be loaded.", error)),
+  ]);
   model.updateMatrixWorld(true);
   const mesh = model.getObjectByName("Object_3");
   if (!(mesh instanceof T.Mesh)) throw new Error("Missing folded paper in the crane model");
@@ -52,6 +56,7 @@ export async function loadCrane(landscape: Promise<T.Texture[]>, setupRenderer: 
   const key = new T.DirectionalLight(0xffffff);
   key.position.set(-3, 5, 4);
   scene.add(bird, fill, key);
+  if (flock) scene.add(flock.group);
   const camera = new T.PerspectiveCamera(35, 1, 0.07, 2600);
   const ocean = createCraneOcean(camera, await landscape);
   const springs = createPaperSprings();
@@ -250,6 +255,7 @@ export async function loadCrane(landscape: Promise<T.Texture[]>, setupRenderer: 
       flightRotation.setFromEuler(desired);
     }
     bird.quaternion.copy(flightRotation);
+    if (flock) flock.update(camera, viewPoint, age, shot, entrySide, reduced);
     if (shot > 0) {
       bird.rotation.z += 0.58*ease(0,1.2,shot);
       const hitTime = 1.43;
@@ -312,6 +318,7 @@ export async function loadCrane(landscape: Promise<T.Texture[]>, setupRenderer: 
       camera.lookAt(focus.set(0,.35,0).lerp(target,follow));
       camera.position.sub(oceanOffset);
       ball.position.sub(oceanOffset);
+      if (flock) flock.group.position.copy(oceanOffset).negate();
       ocean.setPaperShadow(ball.position, ease(.68, 1, sink));
       focus.sub(oceanOffset);
       const pullback = ease(6.2, reduced ? 7.35 : 9.65, shot);

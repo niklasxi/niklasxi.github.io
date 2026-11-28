@@ -442,7 +442,7 @@ async function start() {
       "camera-dive": "The viewpoint sweeps around the glowing disk and plunges toward the black hole.",
       end: "The camera crosses into darkness.",
       museum: "A wall of moving pictures pulls back to reveal Earth, then becomes the photograph in the final edition.",
-      crane: "A lone paper crane flies through the dark. Choose Kill it to send it into the sea.",
+      crane: "Four paper cranes join the lead crane in the dark. Choose Kill it to send the lead crane into the sea.",
     };
     canvas.setAttribute("aria-label", descriptions[s]);
     if (s !== "intro") narration.textContent = descriptions[s];
