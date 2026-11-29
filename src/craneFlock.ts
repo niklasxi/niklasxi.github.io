@@ -93,7 +93,7 @@ export async function loadCraneFlock() {
       for (const [i, { crane, wings, path }] of cranes.entries()) {
         const side = Math.sign(path.x);
         const entryStart = arrivalTimes[i] * (reduced ? .72 : 1);
-        const entryEnd = entryStart + (reduced ? .58 : .96);
+        const entryEnd = entryStart + (reduced ? 1.5 : 4.2);
         const entranceSide = i % 2 === 0 ? entrySide : -entrySide;
         crane.visible = age >= entryStart && age - shot >= entryStart;
         const pace = reduced ? .72 : 1;
@@ -104,7 +104,7 @@ export async function loadCraneFlock() {
           const depth = depthBase * path.depth + motion * .95 * Math.sin(t * path.surge + i * 2)
             + exit * (2.6 - .28 * i);
           const formationX = path.x + .16 * leadX + .19 * motion * Math.sin(t * path.drift + i * 1.72);
-          const x = T.MathUtils.lerp(entranceSide * 1.7, formationX, arrival) + side * 1.52 * exit;
+          const x = T.MathUtils.lerp(entranceSide * 1.5, formationX, arrival) + side * 1.52 * exit;
           const y = path.y + .26 * leadY + .14 * motion * Math.cos(t * path.climb + i * 1.29)
             + exit * (.26 + .09 * i);
           target.set(x * depth * slope * camera.aspect, y * depth * slope, -depth);
