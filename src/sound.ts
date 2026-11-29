@@ -91,8 +91,10 @@ export function prepareSound() {
   let waterFilter: BiquadFilterNode | undefined;
   let audio: {
     context: AudioContext;
-    output: DynamicsCompressorNode;
+    output: GainNode;
+    mix: DynamicsCompressorNode;
   } | undefined;
+  let effectsVolume = 1;
   let surfGain: GainNode | undefined;
   let wind: { gain: GainNode; lowpass: BiquadFilterNode; stereo: StereoPannerNode } | undefined;
   let rain: { source: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | undefined;
@@ -124,14 +126,17 @@ export function prepareSound() {
   function setupAudio() {
     if (!audio) {
       const context = new AudioContext({ latencyHint: "interactive" });
-      const output = context.createDynamicsCompressor();
-      output.threshold.value = -8;
-      output.knee.value = 12;
-      output.ratio.value = 5;
-      output.attack.value = 0.004;
-      output.release.value = 0.18;
-      output.connect(context.destination);
-      audio = { context, output };
+      const mix = context.createDynamicsCompressor();
+      mix.threshold.value = -8;
+      mix.knee.value = 12;
+      mix.ratio.value = 5;
+      mix.attack.value = 0.004;
+      mix.release.value = 0.18;
+      mix.connect(context.destination);
+      const output = context.createGain();
+      output.gain.value = effectsVolume;
+      output.connect(mix);
+      audio = { context, output, mix };
     }
     return audio;
   }
@@ -145,7 +150,7 @@ export function prepareSound() {
 
   const soundtrack = new Audio();
   soundtrack.loop = true;
-  let musicVolume = 0;
+  let musicVolume = 1;
   let musicGain: GainNode | undefined;
   let scoreGain: GainNode | undefined;
   let scoreFilter: BiquadFilterNode | undefined;
@@ -168,7 +173,7 @@ export function prepareSound() {
   }
 
   function startScore() {
-    const { context, output } = setupAudio();
+    const { context, mix } = setupAudio();
     if (!scoreGain) {
       soundtrack.src = scoreUrl;
       scoreGain = context.createGain();
@@ -177,7 +182,7 @@ export function prepareSound() {
       scoreFilter.Q.value = .5;
       musicGain = context.createGain();
       musicGain.gain.value = musicVolume;
-      context.createMediaElementSource(soundtrack).connect(scoreFilter).connect(scoreGain).connect(musicGain).connect(output);
+      context.createMediaElementSource(soundtrack).connect(scoreFilter).connect(scoreGain).connect(musicGain).connect(mix);
       score(scoreCue);
     }
     if (soundtrack.paused) void soundtrack.play().catch(() => {});
@@ -426,6 +431,10 @@ export function prepareSound() {
   }
 
   return {
+    setEffectsVolume(volume: number) {
+      effectsVolume = volume;
+      if (audio) audio.output.gain.setTargetAtTime(volume, audio.context.currentTime, .025);
+    },
     setMusicVolume(volume: number) {
       musicVolume = volume;
       if (audio && musicGain) musicGain.gain.setTargetAtTime(volume, audio.context.currentTime, .025);

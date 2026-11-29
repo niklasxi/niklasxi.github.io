@@ -70,24 +70,28 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
 async function start() {
   const sound = prepareSound();
-  const volume = document.querySelector<HTMLInputElement>("#music-volume")!;
-  const volumeLevel = document.querySelector<HTMLOutputElement>("#volume-level")!;
-  const volumeKey = "paper-ocean-music-volume";
-  try {
-    const savedVolume = localStorage.getItem(volumeKey);
-    if (savedVolume !== null && Number.isFinite(Number(savedVolume))) volume.value = savedVolume;
-  } catch {}
-  function applyVolume() {
-    const percent = volume.value + "%";
-    sound.setMusicVolume(volume.valueAsNumber / 100);
-    volumeLevel.value = percent;
-    volume.setAttribute("aria-valuetext", percent);
+  function bindVolume(id: string, setVolume: (level: number) => void) {
+    const volume = document.querySelector<HTMLInputElement>(`#${id}`)!;
+    const readout = document.querySelector<HTMLOutputElement>(`#${id}-level`)!;
+    const key = `paper-ocean-${id}`;
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved !== null && Number.isFinite(Number(saved))) volume.value = saved;
+    } catch {}
+    function apply() {
+      const percent = volume.value + "%";
+      setVolume(volume.valueAsNumber / 100);
+      readout.value = percent;
+      volume.setAttribute("aria-valuetext", percent);
+    }
+    apply();
+    volume.addEventListener("input", () => {
+      apply();
+      try { localStorage.setItem(key, volume.value); } catch {}
+    });
   }
-  applyVolume();
-  volume.addEventListener("input", () => {
-    applyVolume();
-    try { localStorage.setItem(volumeKey, volume.value); } catch {}
-  });
+  bindVolume("music-volume", sound.setMusicVolume);
+  bindVolume("effects-volume", sound.setEffectsVolume);
   document.querySelector("#turn-newspaper")!.addEventListener("click", sound.startDesk);
   document.querySelector("#about-button")!.addEventListener("click", () => {
     sound.score("silent");
