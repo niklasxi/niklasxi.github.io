@@ -167,7 +167,13 @@ export function prepareSound() {
     const now = audio.context.currentTime;
     const [level, cutoff] = scoreMix[cue];
     const gain = scoreGain.gain;
-    gain.cancelAndHoldAtTime(now);
+    if (typeof gain.cancelAndHoldAtTime === "function") {
+      gain.cancelAndHoldAtTime(now);
+    } else {
+      const currentLevel = gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(currentLevel, now);
+    }
     gain.linearRampToValueAtTime(level, now + (cue === "silent" ? .035 : 1.4));
     scoreFilter.frequency.setTargetAtTime(cutoff, now, .55);
   }
