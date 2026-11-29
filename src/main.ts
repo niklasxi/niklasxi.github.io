@@ -70,16 +70,16 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
 async function start() {
   const sound = prepareSound();
-  const volume = document.querySelector<HTMLInputElement>("#master-volume")!;
+  const volume = document.querySelector<HTMLInputElement>("#music-volume")!;
   const volumeLevel = document.querySelector<HTMLOutputElement>("#volume-level")!;
-  const volumeKey = "paper-ocean-volume";
+  const volumeKey = "paper-ocean-music-volume";
   try {
     const savedVolume = localStorage.getItem(volumeKey);
     if (savedVolume !== null && Number.isFinite(Number(savedVolume))) volume.value = savedVolume;
   } catch {}
   function applyVolume() {
     const percent = volume.value + "%";
-    sound.setVolume(volume.valueAsNumber / 100);
+    sound.setMusicVolume(volume.valueAsNumber / 100);
     volumeLevel.value = percent;
     volume.setAttribute("aria-valuetext", percent);
   }

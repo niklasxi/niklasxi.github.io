@@ -92,9 +92,7 @@ export function prepareSound() {
   let audio: {
     context: AudioContext;
     output: DynamicsCompressorNode;
-    master: GainNode;
   } | undefined;
-  let masterVolume = 1;
   let surfGain: GainNode | undefined;
   let wind: { gain: GainNode; lowpass: BiquadFilterNode; stereo: StereoPannerNode } | undefined;
   let rain: { source: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | undefined;
@@ -127,15 +125,13 @@ export function prepareSound() {
     if (!audio) {
       const context = new AudioContext({ latencyHint: "interactive" });
       const output = context.createDynamicsCompressor();
-      const master = context.createGain();
-      master.gain.value = masterVolume;
       output.threshold.value = -8;
       output.knee.value = 12;
       output.ratio.value = 5;
       output.attack.value = 0.004;
       output.release.value = 0.18;
-      output.connect(master).connect(context.destination);
-      audio = { context, output, master };
+      output.connect(context.destination);
+      audio = { context, output };
     }
     return audio;
   }
@@ -149,6 +145,8 @@ export function prepareSound() {
 
   const soundtrack = new Audio();
   soundtrack.loop = true;
+  let musicVolume = 0;
+  let musicGain: GainNode | undefined;
   let scoreGain: GainNode | undefined;
   let scoreFilter: BiquadFilterNode | undefined;
   let scoreCue: keyof typeof scoreMix = "desk";
@@ -177,7 +175,9 @@ export function prepareSound() {
       scoreGain.gain.value = 0;
       scoreFilter = context.createBiquadFilter();
       scoreFilter.Q.value = .5;
-      context.createMediaElementSource(soundtrack).connect(scoreFilter).connect(scoreGain).connect(output);
+      musicGain = context.createGain();
+      musicGain.gain.value = musicVolume;
+      context.createMediaElementSource(soundtrack).connect(scoreFilter).connect(scoreGain).connect(musicGain).connect(output);
       score(scoreCue);
     }
     if (soundtrack.paused) void soundtrack.play().catch(() => {});
@@ -426,10 +426,9 @@ export function prepareSound() {
   }
 
   return {
-    setVolume(volume: number) {
-      masterVolume = volume;
-      if (!audio) return;
-      audio.master.gain.setTargetAtTime(volume, audio.context.currentTime, .025);
+    setMusicVolume(volume: number) {
+      musicVolume = volume;
+      if (audio && musicGain) musicGain.gain.setTargetAtTime(volume, audio.context.currentTime, .025);
     },
     cue,
     revealAbout() {
