@@ -13,6 +13,7 @@ const paths = [
 // extend toward +Z and -Z, with their roots along the sides of the body.
 const center = new T.Vector3(0, 4.3, -1.18);
 const wingspan = 18.55;
+const arrivalTimes = [.8, 2.05, 3.45, 4.95];
 
 function prepareWing(geometry: T.BufferGeometry, side: number) {
   const positions = geometry.getAttribute("position");
@@ -91,16 +92,19 @@ export async function loadCraneFlock() {
 
       for (const [i, { crane, wings, path }] of cranes.entries()) {
         const side = Math.sign(path.x);
-        const entryEnd = (reduced ? 2.0 : 2.8) + .24 * i;
+        const entryStart = arrivalTimes[i] * (reduced ? .72 : 1);
+        const entryEnd = entryStart + (reduced ? .58 : .96);
+        const entranceSide = i % 2 === 0 ? entrySide : -entrySide;
+        crane.visible = age >= entryStart && age - shot >= entryStart;
         const pace = reduced ? .72 : 1;
         const place = (time: number, target: T.Vector3) => {
           const t = time * pace;
-          const arrival = ease(.2 + .16 * i, entryEnd, time);
+          const arrival = ease(entryStart, entryEnd, time);
           const exit = ease(.07 * i, 1.33 + .04 * i, shot > 0 ? shot + time - age : 0);
           const depth = depthBase * path.depth + motion * .95 * Math.sin(t * path.surge + i * 2)
             + exit * (2.6 - .28 * i);
           const formationX = path.x + .16 * leadX + .19 * motion * Math.sin(t * path.drift + i * 1.72);
-          const x = T.MathUtils.lerp(entrySide * (1.38 + .13 * i), formationX, arrival) + side * 1.52 * exit;
+          const x = T.MathUtils.lerp(entranceSide * 1.7, formationX, arrival) + side * 1.52 * exit;
           const y = path.y + .26 * leadY + .14 * motion * Math.cos(t * path.climb + i * 1.29)
             + exit * (.26 + .09 * i);
           target.set(x * depth * slope * camera.aspect, y * depth * slope, -depth);
