@@ -919,6 +919,7 @@ async function start() {
       }
       if (done) {
         if (killAt !== Infinity) {
+          sound.returnToPortfolio();
           sound.newspaperFlash();
           showPortfolio(revealFinalEdition(canvas, new Date()));
         } else if (button.hidden) {
