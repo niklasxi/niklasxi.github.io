@@ -1,6 +1,9 @@
 import * as T from "three";
 import "./style.css";
-import { newspaper, portfolio, resetNewspaper, revealFinalEdition, reversePage, waitForPortfolioClick, zoomOutFromCover } from "./portfolio";
+import {
+  captureAboutPage, finishAboutFold, newspaper, portfolio, resetNewspaper, revealFinalEdition,
+  reversePage, showAbout, waitForPortfolioClick, zoomOutFromCover, type PortfolioEntry,
+} from "./portfolio";
 import { createOpeningDesk } from "./openingDesk";
 import deskUrl from "./assets/newspaper-desk.webp?url";
 import grainUrl from "./assets/paper-grain.webp?url";
@@ -68,6 +71,7 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
 async function start() {
   const sound = prepareSound();
+  let aboutPageEntry = false;
   function bindVolume(id: string, setVolume: (level: number) => void) {
     const volume = document.querySelector<HTMLInputElement>(`#${id}`)!;
     const readout = document.querySelector<HTMLOutputElement>(`#${id}-level`)!;
@@ -209,7 +213,8 @@ async function start() {
   });
   env.uniforms.uAnchor.value.copy(tether.anchor.position);
   const look = new T.Vector3(),
-    sheetPos = new T.Vector3();
+    sheetPos = new T.Vector3(),
+    introCenter = new T.Vector3();
   const onWater = new T.Vector3(),
     boatRotation = new T.Quaternion(),
     sheetRotation = new T.Quaternion();
@@ -420,9 +425,10 @@ async function start() {
       if (keyboardAction && !skipping) button.focus({ preventScroll: true });
     }
     const descriptions: Record<Stage, string> = {
-      intro:
-        "The Daily Chronicle folds into a paper boat.",
-      surface: "The folded newspaper rocks on a chain beneath low storm clouds.",
+      intro: aboutPageEntry
+        ? "The About Me page pulls back and folds into a paper boat."
+        : "The Daily Chronicle folds into a paper boat.",
+      surface: "The paper boat rocks on a chain beneath low storm clouds.",
       descending: "The water rises around the bow as the chain draws taut.",
       anchored:
         "A taut chain holds the bow partly underwater above an iron anchor on the sand.",
@@ -547,6 +553,25 @@ async function start() {
     return Math.min(0.74 * viewHeight / paper.width, 0.88 * viewHeight * aspect / paper.height);
   }
 
+  const pageDistance = 4.6;
+  const flatPageScale = new T.Vector3();
+  function flatScale(tan: number, aspect: number) {
+    if (aboutPageEntry) {
+      const viewHeight = 2 * pageDistance * tan;
+      // The paper's local X and Y become screen height and width after the quarter turn.
+      return flatPageScale.set(viewHeight / paper.width, viewHeight * aspect / paper.height, 1);
+    }
+    return flatPageScale.setScalar(pageScale(pageDistance, tan, aspect));
+  }
+
+  let aboutPrint: T.CanvasTexture | undefined;
+  function fitAboutPrint() {
+    if (!aboutPrint) return;
+    const printAspect = aboutPrint.image.width / aboutPrint.image.height;
+    const sheetAspect = (paper.height * boat.scale.y) / (paper.width * boat.scale.x);
+    paper.uniforms.uPrintSize.value.set(Math.min(1, printAspect / sheetAspect), Math.min(1, sheetAspect / printAspect));
+  }
+
   function resize() {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     w = canvas.clientWidth;
@@ -597,7 +622,22 @@ async function start() {
   for (const object of hidden) object.visible = false;
   for (const object of culled) object.frustumCulled = true;
 
-  let openFromBack = await clicked;
+  let openFromBack = false, pullDuration = 0;
+  function prepareEntry(entry: PortfolioEntry) {
+    aboutPageEntry = entry.source === "about";
+    openFromBack = entry.source === "newspaper" && entry.backFacing;
+    pullDuration = reduced ? 0.42 : aboutPageEntry ? 1.25 : 0.88;
+    aboutPrint?.dispose();
+    aboutPrint = undefined;
+    paper.uniforms.uPrintSize.value.set(1, 1);
+    if (aboutPageEntry) {
+      aboutPrint = new T.CanvasTexture(captureAboutPage());
+      aboutPrint.anisotropy = frontPage.anisotropy;
+    }
+    paper.uniforms.uPrint.value = aboutPrint ?? frontPage;
+    paper.uniforms.uBackPrint.value = aboutPrint ?? backPage;
+  }
+  prepareEntry(await clicked);
   createDolphins(scene, env.uniforms.uBreaches.value, seaMist, sound.dolphinBreath)
     .then((update) => {
       dolphins = update;
@@ -605,7 +645,6 @@ async function start() {
     .catch((error) => {
       console.warn("The dolphin model could not be loaded.", error);
     });
-  const pullDuration = reduced ? 0.42 : 0.88;
   let landed = false,
     sinceImpact = 0;
   setStage("intro", (reduced ? 3 : 4.5) + pullDuration);
@@ -638,6 +677,7 @@ async function start() {
   }
   function unfold() {
     if (!started || returning || returned || stage === "blackout" || ending) return;
+    if (aboutPageEntry && stage === "intro") return;
     returning = true;
     canvas.dataset.stage = "unfolding";
     releaseTitle.hidden = true;
@@ -656,7 +696,7 @@ async function start() {
     sound.returnToPortfolio();
     sound.cue("paper");
     sound.unfold(returnFold, reduced ? 0.75 : 2.7);
-    narration.textContent = "The paper opens into The Daily Chronicle.";
+    narration.textContent = aboutPageEntry ? "The paper opens into the About Me page." : "The paper opens into The Daily Chronicle.";
     canvas.style.cursor = "default";
   }
 
@@ -705,14 +745,15 @@ async function start() {
     const prepareReplay = edition && !endingReduced
       ? zoomOutFromCover(edition.cover)
       : Promise.resolve(resetNewspaper());
+    if (aboutPageEntry && !edition) void showAbout(true);
     void prepareReplay.then(() => {
       skipSequence.hidden = true;
       return waitForPortfolioClick(() => {
         sound.start();
         sound.click();
       });
-    }).then((back) => {
-      openFromBack = back;
+    }).then((entry) => {
+      prepareEntry(entry);
       returning = returned = false;
       planePattern = false;
       returnAge = 0;
@@ -825,15 +866,15 @@ async function start() {
       const direction = camera.getWorldDirection(new T.Vector3());
       const destination = camera.position
         .clone()
-        .addScaledVector(direction, 4.6);
+        .addScaledVector(direction, pageDistance);
       const parallel = pageFacing.copy(camera.quaternion).multiply(facingFront);
       boat.position.copy(returnPosition).lerp(destination, lift);
       boat.quaternion.copy(returnRotation).slerp(parallel, lift);
       const tan = Math.tan(T.MathUtils.degToRad(camera.fov * 0.5));
-      const flatScale = pageScale(4.6, tan, camera.aspect);
       boat.scale
         .copy(returnScale)
-        .lerp(new T.Vector3(flatScale, flatScale, flatScale), ease(0.72, 1, progress));
+        .lerp(flatScale(tan, camera.aspect), ease(0.72, 1, progress));
+      fitAboutPrint();
       if (planePattern) {
         const amount = returnFold * (1 - flatten);
         plane.fold(amount);
@@ -843,7 +884,7 @@ async function start() {
       paper.uniforms.uAirLight.value = flexStrength * (1 - flatten);
       paper.uniforms.uFlight.value = returnFlightLight * (1 - flatten);
       boat.updateMatrixWorld(true);
-      desk.update(camera, boat, w, h, ease(0.68, 1, progress), 1 - ease(0.70, 1, progress));
+      desk.update(camera, boat, w, h, aboutPageEntry ? 0 : ease(0.68, 1, progress), 1 - ease(0.70, 1, progress));
       // Bring the sheet forward through the waterline without clipping its opening panels.
       camera.near = 0.07;
       camera.updateProjectionMatrix();
@@ -1209,8 +1250,8 @@ async function start() {
         ),
       );
       boatRotation.setFromUnitVectors(up, surfaceNormal).multiply(heading);
-      // Start in the folding shot. The paper has its final physical scale from frame one.
-      const sheetZ = cz - Math.max(9.2, 7.0 / (2 * tan * aspect));
+      const foldWidth = aboutPageEntry ? T.MathUtils.lerp(7, 8.6, narrow) : 7;
+      const sheetZ = cz - Math.max(9.2, foldWidth / (2 * tan * aspect));
       sheetPos.set(
         baseCamX,
         3.58 + 1.16 * ease(0.04, 0.25, fold) - 1.15 * ease(0.83, 1, fold),
@@ -1241,18 +1282,42 @@ async function start() {
       boat.quaternion
         .copy(sheetRotation)
         .slerp(boatRotation, ease(0.51, 0.63, intro));
+      let startDistance = pageDistance;
+      boat.scale.setScalar(1);
+      if (aboutPageEntry && fold < 1) {
+        const viewportScale = flatScale(tan, aspect);
+        const largestSide = Math.max(viewportScale.x, viewportScale.y);
+        startDistance = pageDistance / largestSide;
+        // Keep the viewport proportions and physical size as the flat page recedes.
+        // Ease into the boat's proportions once the first crease has closed.
+        const foldedStock = ease(0.18, 0.83, fold);
+        boat.scale.x = T.MathUtils.lerp(viewportScale.x / largestSide, 1, foldedStock);
+        boat.scale.y = T.MathUtils.lerp(viewportScale.y / largestSide, 1, foldedStock);
+      }
       if (pull < 1) {
         const direction = camera.getWorldDirection(new T.Vector3());
-        const start = camera.position.clone().addScaledVector(direction, 4.6);
+        const start = camera.position.clone().addScaledVector(direction, startDistance);
         boat.position.lerp(start, 1 - pull);
         const parallel = pageFacing.copy(camera.quaternion).multiply(openFromBack ? facingBack : facingFront);
         boat.quaternion.slerp(parallel, 1 - pull);
-        boat.position.y += (reduced ? 0.08 : 0.34) * Math.sin(Math.PI * pull);
-        boat.scale.setScalar(T.MathUtils.lerp(pageScale(4.6, tan, aspect), 1, pull));
-      } else boat.scale.setScalar(1);
+        if (!aboutPageEntry) {
+          boat.position.y += (reduced ? 0.08 : 0.34) * Math.sin(Math.PI * pull);
+          boat.scale.lerp(flatScale(tan, aspect), 1 - pull);
+        }
+      }
+      fitAboutPrint();
       paper.fold(fold);
       sound.fold(fold, duration * 0.6);
       boat.updateMatrixWorld(true);
+      const foldFraming = aboutPageEntry ? narrow * ease(0, 0.65, pull) * (1 - ease(0.48, 0.74, intro)) : 0;
+      if (foldFraming > 0) {
+        // The first creases move the paper's silhouette sideways in a portrait view.
+        boatGeometry.computeBoundingBox();
+        boatGeometry.boundingBox!.getCenter(introCenter).applyMatrix4(boat.matrixWorld);
+        introCenter.sub(camera.position).setLength(look.distanceTo(camera.position)).add(camera.position);
+        camera.lookAt(look.lerp(introCenter, foldFraming));
+        camera.updateMatrixWorld();
+      }
       tether.update(time, freedFor, impactAge >= 0, tension, reduced);
       if (justBroke) {
         const { x, z } = tether.attachment;
@@ -1471,13 +1536,17 @@ async function start() {
       return;
     }
     const deskProgress = stage === "intro" ? ease(0, pullDuration, age) : 1;
-    desk.update(camera, boat, w, h, 1 - ease(0.12, 0.88, deskProgress), deskProgress);
+    desk.update(camera, boat, w, h, aboutPageEntry ? 0 : 1 - ease(0.12, 0.88, deskProgress), deskProgress);
     renderer.render(scene, camera);
     if (!started) {
       portfolio.hidden = true;
+      if (aboutPageEntry) finishAboutFold();
       skipSequence.hidden = false;
       document.querySelector("main")!.removeAttribute("aria-hidden");
-      canvas.setAttribute("aria-description", "Click the paper, or press Enter here, to unfold the newspaper.");
+      canvas.setAttribute("aria-label", aboutPageEntry ? "The About Me page, printed on a sheet of paper." : "The Daily Chronicle, printed on a sheet of paper.");
+      canvas.setAttribute("aria-description", aboutPageEntry
+        ? "The About Me page folds into a paper boat."
+        : "Click the paper, or press Enter here, to unfold the newspaper.");
       canvas.tabIndex = 0;
       canvas.focus({ preventScroll: true });
     }

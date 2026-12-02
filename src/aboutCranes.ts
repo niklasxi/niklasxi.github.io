@@ -4,7 +4,7 @@ import { aboutCraneCount, getCranePanels, loadAboutCraneModel } from "./aboutCra
 export async function createAboutCranes(dialog: HTMLDialogElement) {
   const canvas = dialog.querySelector("canvas")!;
   const model = (await loadAboutCraneModel()).clone();
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new T.Scene();
   const hanging = new T.Group();
@@ -23,7 +23,12 @@ export async function createAboutCranes(dialog: HTMLDialogElement) {
   model.position.y = -top;
   hanging.add(model);
   model.updateMatrixWorld(true);
-  const stringBounds = new T.Box3().setFromObject(model.getObjectByName("pCylinder1")!);
+  const thread = model.getObjectByName("pCylinder1")!;
+  const threadMaterial = new T.MeshBasicMaterial({ color: 0x55514c });
+  thread.traverse(object => {
+    if (object instanceof T.Mesh) object.material = threadMaterial;
+  });
+  const stringBounds = new T.Box3().setFromObject(thread);
   const string = stringBounds.getCenter(new T.Vector3());
   const cranes = Array.from({ length: aboutCraneCount }, (_, bird) => {
     const panels = getCranePanels(model, bird);

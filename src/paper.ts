@@ -37,6 +37,7 @@ function sheetIndices(flat: T.Vector2[]) {
 function createPaperMaterial(grain: T.Texture) {
   const uniforms = {
     uPrint: { value: null as T.Texture | null },
+    uPrintSize: { value: new T.Vector2(1, 1) },
     uGrain: { value: grain },
     uBackPrint: { value: null as T.Texture | null },
     uFlight: { value: 0 },
@@ -60,11 +61,15 @@ function createPaperMaterial(grain: T.Texture) {
     ${waveGLSL}
     ${causticsGLSL}
     uniform sampler2D uPrint,uGrain,uBackPrint; uniform float uFold,uAirLight,uFlight;
+    uniform vec2 uPrintSize;
     varying vec3 vBary,vWorld,vCurvedNormal; varying vec2 vUv; varying float vSeam;
     void main(){
       // Turning the sheet over reverses its horizontal print axis.
-      vec3 color=gl_FrontFacing ? texture2D(uPrint,vUv).rgb
-        : texture2D(uBackPrint,vec2(1.-vUv.x,vUv.y)).rgb;
+      vec2 printUv=gl_FrontFacing ? vUv : vec2(1.-vUv.x,vUv.y);
+      printUv=(printUv-.5)/uPrintSize+.5;
+      vec2 inside=step(vec2(0.),printUv)*step(printUv,vec2(1.));
+      vec3 ink=gl_FrontFacing ? texture2D(uPrint,printUv).rgb : texture2D(uBackPrint,printUv).rgb;
+      vec3 color=mix(vec3(1.),ink,inside.x*inside.y);
       vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
       if(uAirLight>.0001 && dot(vCurvedNormal,vCurvedNormal)>.0001)
         n=normalize(mix(n,normalize(gl_FrontFacing?vCurvedNormal:-vCurvedNormal),smoothstep(0.,.14,uAirLight)));
