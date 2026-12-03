@@ -4,11 +4,11 @@ import { printAboutPage } from "./aboutPagePrint";
 
 export const portfolio = document.querySelector<HTMLElement>("#portfolio")!;
 const sheet = document.querySelector<HTMLButtonElement>("#newspaper-sheet")!;
-const turn = document.querySelector<HTMLButtonElement>("#turn-newspaper")!;
 const startNewspaper = document.querySelector<HTMLButtonElement>("#start-newspaper")!;
 const beginJourney = document.querySelector<HTMLButtonElement>("#begin-journey")!;
 export const newspaper = sheet.querySelector<HTMLImageElement>(".newspaper-front")!;
-export const reversePage = sheet.querySelector<HTMLImageElement>(".newspaper-back")!;
+// The reverse artwork still appears on the folded paper in the scene.
+export const reversePage = new Image();
 const about = document.querySelector<HTMLButtonElement>("#about-button")!;
 const dialog = document.querySelector<HTMLDialogElement>("#about-page")!;
 let craneView: Promise<() => void> | undefined;
@@ -34,54 +34,17 @@ dialog.addEventListener("cancel", event => {
 void showAbout();
 const finalEdition = sheet.querySelector<HTMLCanvasElement>(".newspaper-final")!;
 reversePage.src = backPageUrl;
-let frontLabel = "Fold the newspaper. Front page: Learning by Building.";
-
-let backFacing = false;
-let turnTimer = 0;
-
-function finishTurn() {
-  window.clearTimeout(turnTimer);
-  sheet.classList.remove("is-turning");
-}
-
-function showSide(back: boolean) {
-  backFacing = back;
-  sheet.dataset.side = back ? "back" : "front";
-  sheet.setAttribute("aria-label", back
-    ? "Fold the newspaper. Reverse page: The Things I Built."
-    : frontLabel);
-  turn.setAttribute("aria-pressed", String(back));
-}
-
-sheet.addEventListener("transitionend", (event) => {
-  if (event.propertyName === "transform") finishTurn();
-});
-
-turn.addEventListener("click", () => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    finishTurn();
-  } else {
-    sheet.classList.add("is-turning");
-    window.clearTimeout(turnTimer);
-    turnTimer = window.setTimeout(finishTurn, 600);
-  }
-  showSide(!backFacing);
-});
-
 export function revealFinalEdition(frame: HTMLCanvasElement, completedAt: Date) {
   const { utc, cover } = printFinalEdition(finalEdition, frame, completedAt);
-  frontLabel = "Fold the newspaper. Final edition: Still Building, by Niklas. "
-    + "Cover photograph taken at " + utc + ".";
+  sheet.setAttribute("aria-label", "Fold the newspaper. Final edition: Still Building, by Niklas. "
+    + "Cover photograph taken at " + utc + ".");
   newspaper.hidden = true;
   finalEdition.hidden = false;
   return { canvas: finalEdition, cover };
 }
 
 export function resetNewspaper() {
-  finishTurn();
-  showSide(false);
   sheet.disabled = false;
-  turn.hidden = turn.disabled = false;
   startNewspaper.hidden = startNewspaper.disabled = false;
   beginJourney.hidden = beginJourney.disabled = false;
   about.hidden = about.disabled = false;
@@ -89,10 +52,7 @@ export function resetNewspaper() {
 }
 
 export async function zoomOutFromCover(cover: ReturnType<typeof revealFinalEdition>["cover"]) {
-  finishTurn();
-  showSide(false);
   sheet.disabled = true;
-  turn.hidden = turn.disabled = true;
   startNewspaper.hidden = startNewspaper.disabled = true;
   beginJourney.hidden = beginJourney.disabled = true;
   about.hidden = true;
@@ -127,22 +87,21 @@ export function finishAboutFold() {
   dialog.removeAttribute("aria-busy");
 }
 
-export type PortfolioEntry = { source: "about" } | { source: "newspaper"; backFacing: boolean };
+export type PortfolioEntry = { source: "about" } | { source: "newspaper" };
 
 export function waitForPortfolioClick(onActivate: () => void) {
   return new Promise<PortfolioEntry>((resolve) => {
     function finish(entry: PortfolioEntry) {
-      finishTurn();
       portfolio.removeEventListener("click", activate);
       beginJourney.removeEventListener("click", activateAbout);
-      sheet.disabled = turn.disabled = startNewspaper.disabled = beginJourney.disabled = about.disabled = true;
+      sheet.disabled = startNewspaper.disabled = beginJourney.disabled = about.disabled = true;
       onActivate();
       resolve(entry);
     }
     function activate(event: MouseEvent) {
       const control = event.target instanceof Element ? event.target.closest("button, a") : null;
       if (control && control !== sheet && control !== startNewspaper) return;
-      finish({ source: "newspaper", backFacing });
+      finish({ source: "newspaper" });
     }
     function activateAbout() {
       if (!dialog.open) return;

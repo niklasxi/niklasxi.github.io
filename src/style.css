@@ -316,18 +316,7 @@ noscript,
 #newspaper-sheet:disabled {
   cursor: default;
 }
-#newspaper-sheet.is-turning {
-  box-shadow: 1px 13px 30px #0b070588;
-}
-.newspaper-sides {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transition: transform .55s cubic-bezier(.38, .04, .26, 1);
-}
-#newspaper-sheet[data-side="back"] .newspaper-sides {
-  transform: rotateY(180deg);
-}
+.newspaper-sides { position: absolute; inset: 0; }
 #portfolio.revealing-edition {
   overflow: hidden;
 }
@@ -340,9 +329,6 @@ noscript,
   backface-visibility: hidden;
   user-select: none;
   pointer-events: none;
-}
-.newspaper-sides .newspaper-back {
-  transform: rotateY(180deg);
 }
 .page-actions {
   display: flex;
@@ -366,17 +352,6 @@ noscript,
   background: rgb(28 18 12 / 78%);
   font: 450 .87rem/1.2 Geist, sans-serif;
   animation: none;
-}
-#turn-newspaper:hover {
-  background: #3b2a1c;
-  border-color: #dcbf92;
-}
-#turn-newspaper:disabled {
-  cursor: default;
-}
-#turn-newspaper svg {
-  width: 16px;
-  height: 16px;
 }
 @media (max-width: 400px) {
   .page-actions { gap: .35rem; width: calc(100% - 1rem); }

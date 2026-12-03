@@ -11,7 +11,7 @@ npm run dev
 
 Open Vite’s local address. Requires WebGL 2. Run `npm run build` for a production build.
 
-Click **Start** or the paper, then follow the on-screen prompts. **Turn newspaper** flips the page.
+Click **Start** or the paper, then follow the on-screen prompts.
 
 ## Personal archive
 

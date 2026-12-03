@@ -94,7 +94,6 @@ async function start() {
   }
   bindVolume("music-volume", sound.setMusicVolume);
   bindVolume("effects-volume", sound.setEffectsVolume);
-  document.querySelector("#turn-newspaper")!.addEventListener("click", sound.journal);
   document.querySelector("#begin-journey")!.addEventListener("click", sound.journal);
   document.querySelector("#about-button")!.addEventListener("click", sound.revealAbout);
   const visibleHeroes = new Set<Element>();
@@ -163,7 +162,6 @@ async function start() {
   const desk = createOpeningDesk(deskTexture, paper.width, paper.height);
   scene.add(desk.mesh);
   const facingFront = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI / 2);
-  const facingBack = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI).multiply(facingFront);
   const pageFacing = new T.Quaternion();
   paper.mesh.layers.enable(1);
   paper.mesh.layers.enable(2);
@@ -614,10 +612,9 @@ async function start() {
   for (const object of hidden) object.visible = false;
   for (const object of culled) object.frustumCulled = true;
 
-  let openFromBack = false, pullDuration = 0;
+  let pullDuration = 0;
   function prepareEntry(entry: PortfolioEntry) {
     aboutPageEntry = entry.source === "about";
-    openFromBack = entry.source === "newspaper" && entry.backFacing;
     pullDuration = reduced ? 0.42 : aboutPageEntry ? 1.25 : 0.88;
     aboutPrint?.dispose();
     aboutPrint = undefined;
@@ -1302,7 +1299,7 @@ async function start() {
         const direction = camera.getWorldDirection(new T.Vector3());
         const start = camera.position.clone().addScaledVector(direction, startDistance);
         boat.position.lerp(start, 1 - pull);
-        const parallel = pageFacing.copy(camera.quaternion).multiply(openFromBack ? facingBack : facingFront);
+        const parallel = pageFacing.copy(camera.quaternion).multiply(facingFront);
         boat.quaternion.slerp(parallel, 1 - pull);
         if (!aboutPageEntry) {
           boat.position.y += (reduced ? 0.08 : 0.34) * Math.sin(Math.PI * pull);
