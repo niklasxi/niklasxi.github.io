@@ -63,6 +63,27 @@ const glideFact = document.querySelector<HTMLElement>("#glide-fact")!;
 const sheetFacts = Array.from(document.querySelectorAll<HTMLElement>("[data-sheet-fact]"));
 const tvFacts = Array.from(document.querySelectorAll<HTMLElement>("[data-tv-fact]"));
 const glideDuration = 7.5;
+const factDuration = 8;
+const driftCardHold = 6.5;
+const driftCardFade = 0.5;
+const timedCards = [...Array.from(driftHeadings).slice(0, -1), ...sheetFacts.slice(0, -1),
+  ...tvFacts.slice(0, -1), glideFact];
+const storyTimers = new Map(timedCards.map(card => {
+  const timer = document.createElement("span");
+  timer.className = "story-timer";
+  timer.setAttribute("role", "timer");
+  timer.setAttribute("aria-label", "Time remaining");
+  card.prepend(timer);
+  return [card, timer] as const;
+}));
+
+function updateStoryTimer(card: HTMLElement, remaining: number) {
+  const timer = storyTimers.get(card);
+  if (!timer) return;
+  const label = Math.max(0, Math.ceil(remaining)) + "s";
+  if (timer.textContent !== label) timer.textContent = label;
+}
+
 const voidTitle = document.querySelector<HTMLElement>("#void-title")!;
 const craneTitle = document.querySelector<HTMLElement>("#crane-title")!;
 const craneCredit = document.querySelector<HTMLElement>("#crane-credit")!;
@@ -238,6 +259,7 @@ async function start() {
   let endingReduced = reduced;
   let headingIndex = 0,
     headingSince = 0;
+  let factAge = 0;
   let findOutShown = false;
   let chainTitleAge = 0;
 
@@ -308,6 +330,7 @@ async function start() {
   function setStage(s: Stage, duration = 0) {
     stage = s;
     age = 0;
+    factAge = 0;
     stageDuration = duration;
     canvas.dataset.stage = s;
     const musicDuration = s === "releasing" ? breakDelay : duration || undefined;
@@ -902,12 +925,13 @@ async function start() {
     time += dt * (reduced ? 0.42 : 1);
     const facts = stage === "sheet" ? sheetFacts : stage === "tv-float" ? tvFacts : undefined;
     if (facts) {
-      const active = Math.min(facts.length - 1, Math.floor(age / 8));
       const current = facts.find(card => !card.hidden);
-      if (facts[active].hidden && !current?.contains(document.activeElement)) {
-        facts.forEach((card, i) => { card.hidden = i !== active; });
-      }
+      if (!current?.contains(document.activeElement)) factAge += dt;
+      const active = Math.min(facts.length - 1, Math.floor(factAge / factDuration));
+      if (facts[active].hidden) facts.forEach((card, i) => { card.hidden = i !== active; });
+      updateStoryTimer(facts[active], (active + 1) * factDuration - factAge);
     }
+    if (stage === "flight") updateStoryTimer(glideFact, glideDuration - age);
     if (stage === "flight" && age >= glideDuration) setStage("last-light", reduced ? 2.8 : 4.3);
     if (stage === "last-light" && age >= stageDuration) setStage("blackout", reduced ? 0.65 : 1.15);
     const startingTelevision = stage === "blackout" && age >= stageDuration;
@@ -1035,10 +1059,12 @@ async function start() {
       if (progress >= 1) releaseTitle.hidden = true;
     }
 
-    if (stage === "drift" && headingIndex < lastDriftHeading && age - headingSince >= 6.5
-      && !driftHeadings[headingIndex].contains(document.activeElement)) {
+    if (stage === "drift" && headingIndex < lastDriftHeading) {
       const current = driftHeadings[headingIndex];
-      const fade = reduced ? 1 : ease(6.5, 7, age - headingSince);
+      if (current.contains(document.activeElement)) headingSince += dt;
+      const elapsed = age - headingSince;
+      const duration = driftCardHold + (reduced ? 0 : driftCardFade);
+      const fade = reduced ? Number(elapsed >= duration) : ease(driftCardHold, duration, elapsed);
       current.style.opacity = String(1 - fade);
       if (fade === 1) {
         current.hidden = true;
@@ -1052,6 +1078,7 @@ async function start() {
 
         narration.textContent = next.innerText.replace(/\s+/g, " ").trim();
       }
+      updateStoryTimer(driftHeadings[headingIndex], duration - (age - headingSince));
     } else if (stage === "drift" && headingIndex === lastDriftHeading && !findOutShown) {
       const hold = reduced ? 1.4 : 2.8;
       if (age - headingSince >= hold) {
