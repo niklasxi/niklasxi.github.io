@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#071719" />
     <meta
       name="description"
-      content="A cinematic story about a future where human attention is bought and sold."
+      content="An interactive personal archive by Niklas, from his first line of C++ to the projects he builds today."
     />
     <link rel="license" href="%BASE_URL%license.txt" title="Copyright and third-party notices" />
     <title>A Paper Ocean</title>
@@ -18,7 +18,7 @@
   <body>
     <div id="portfolio">
       <div class="newspaper-page">
-        <button id="newspaper-sheet" type="button" aria-label="Fold the newspaper. Front page: AI Harvesting Humans.">
+        <button id="newspaper-sheet" type="button" aria-label="Fold the newspaper. Front page: Learning by Building.">
           <span class="newspaper-sides">
             <img class="newspaper-front" src="%BASE_URL%daily-chronicle-front.webp" width="1408" height="1048" alt="" />
             <canvas class="newspaper-final" width="1408" height="1048" aria-hidden="true" hidden></canvas>
@@ -26,6 +26,7 @@
           </span>
         </button>
         <div class="page-actions">
+        <button id="start-newspaper" type="button">Start</button>
         <button id="turn-newspaper" type="button" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M20 10a8 8 0 0 0-14-4L3 9m0 0h5M3 9V4m1 10a8 8 0 0 0 14 4l3-3m0 0h-5m5 0v5"
@@ -38,15 +39,19 @@
       </div>
     </div>
     <dialog id="about-page" aria-labelledby="about-heading">
+      <div class="mobile-page">
+      <div class="crane-stage">
       <canvas id="about-cranes" role="img" aria-label="Four origami cranes turning on a hanging thread"></canvas>
+      <button id="pluck-string" type="button" aria-label="Pluck the crane string" title="Drag the string or press Enter to pluck"></button>
+      </div>
       <div class="about-intro">
         <h1 id="about-heading">Hello, I’m Niklas.</h1>
-        <p class="about-lede">I study computer science at LMU and build great stuff.</p>
+        <p class="about-lede">I study computer science at LMU with minor in Statistic/Data Science</p>
         <dl class="about-details">
           <div><dt>Languages</dt><dd>C++20, C++17, Java, Python, JavaScript</dd></div>
-          <div><dt>Interests</dt><dd>Competitive programming, security research and InfoSec, computer hardware, AI</dd></div>
+          <div><dt>Interests</dt><dd>Competitive programming, security research and InfoSec, computer hardware and computer systems</dd></div>
           <div><dt>Tools</dt><dd>Git, GitHub Actions, Linux, CMake, Codex, Blender, Docker, Java Modding & Reverse Engineering</dd></div>
-          <div><dt>Project</dt><dd>Maintainer of <a href="https://github.com/AeroAlpine" target="_blank" rel="noreferrer">AeroAlpine</a></dd></div>
+          <div><dt>Current projects</dt><dd>I currently build and maintain <a href="https://github.com/AeroAlpine/" target="_blank" rel="noopener noreferrer">AeroAlpine</a></dd></div>
         </dl>
         <p class="about-note">My primary GitHub account was falsely suspended by GitHub’s automated ban system, so it’s currently inaccessible.</p>
       </div>
@@ -59,8 +64,9 @@
             <a href="https://github.com/PingPongPlus" target="_blank" rel="noreferrer">PingPongPlus <span>(main account)</span></a>
           </div>
         </nav>
-        <button id="begin-journey" type="button">Begin journey</button>
+        <button id="begin-journey" type="button">Start</button>
         <form method="dialog"><button type="submit">Back to journal</button></form>
+      </div>
       </div>
     </dialog>
     <main aria-label="A Paper Ocean" aria-hidden="true">
@@ -69,85 +75,151 @@
         role="img"
         aria-label="The Daily Chronicle, printed on a sheet of paper."
       ></canvas>
+      <article class="drift-heading story-card" hidden>
+        <p class="story-date">Late 2017 · C++</p>
+        <h2>My first repository</h2>
+        <p>My dad showed me C++ and helped me put my first project on GitHub. I could barely follow the code, but I wanted to know what it could do.</p>
+        <div class="story-code">
+          <div class="story-file">Tresor / main.cpp</div>
+          <pre><code><b>bool</b> tresor = <i>1</i>;
+<b>int</b> geld = <i>300000</i>;
+<b>int</b> diamenten = <i>55</i>;
+<b>bool</b> alarm = <i>0</i>;</code></pre>
+        </div>
+        <a href="https://github.com/niklasxi/tresor" target="_blank" rel="noopener noreferrer">Open Tresor ↗</a>
+      </article>
+      <article class="drift-heading story-card" hidden>
+        <p class="story-date">2018–2019 · Scratch</p>
+        <h2>It clicked in blocks</h2>
+        <p><cite>Programmieren supereasy</cite> made programming feel approachable. Soon I was uploading games to Scratch.</p>
+        <div class="story-photos">
+          <img class="story-book" src="%BASE_URL%journey/scratch-book.webp" width="418" height="500" alt="Cover of the book Programmieren supereasy">
+          <img class="story-game" src="%BASE_URL%journey/scratch-game.webp" width="960" height="720" alt="Niklas’s Scratch game with two cars racing across an icy course">
+        </div>
+        <a href="https://scratch.mit.edu/users/nikl2/" target="_blank" rel="noopener noreferrer">Visit my Scratch profile ↗</a>
+      </article>
+      <article class="drift-heading story-card" hidden>
+        <p class="story-date">After Scratch · Python</p>
+        <h2>Learning by running it</h2>
+        <p><cite>Programmieren mit Python supereasy</cite> got me into IDLE. I built simulations, virtual pets and small games by running things and seeing what happened.</p>
+        <figure class="story-media story-media--book">
+          <img src="%BASE_URL%journey/python-book.webp" width="384" height="452" alt="Cover of Programmieren mit Python supereasy">
+          <figcaption>The book I learned Python from.</figcaption>
+        </figure>
+      </article>
+      <article class="drift-heading story-card" hidden>
+        <p class="story-date">Early lockdown · Java</p>
+        <h2>A server for friends</h2>
+        <p>I ran a Minecraft server, installed mods and plugins, then wrote small Java plugins of my own. For the first time, I was responsible for software my friends actually used.</p>
+        <figure class="story-media">
+          <div class="story-diagram story-diagram--server" role="img" aria-label="Illustration of three players connecting to one server">
+            <span class="server-players" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="server-box" aria-hidden="true"><i></i><i></i></span>
+          </div>
+          <figcaption>A Minecraft world for our group.</figcaption>
+        </figure>
+      </article>
       <h1 class="drift-heading" hidden>
-        <span class="title-line"><span>AlphaZero learned chess</span></span>
-        <span class="title-line"><span>by playing itself.</span></span>
+        <span class="title-line"><span>Then I went back to C++.</span></span>
       </h1>
-      <h1 class="drift-heading" hidden>
-        <span class="title-line"><span>Four hours later,</span></span>
-        <span class="title-line"><span>it outplayed Stockfish.</span></span>
-      </h1>
-      <h1 class="drift-heading" hidden>
-        <span class="title-line"><span>Stockfish searched</span></span>
-        <span class="title-line"><span>60 million positions</span></span>
-        <span class="title-line"><span>per second.</span></span>
-      </h1>
-      <h1 class="drift-heading" hidden>
-        <span class="title-line"><span>AlphaZero searched</span></span>
-        <span class="title-line"><span>only 60 thousand.</span></span>
-      </h1>
-      <h1 class="drift-heading" hidden>
-        <span class="title-line"><span>What comes next?</span></span>
-      </h1>
-      <div class="tv-fact hero-title" data-sheet-fact hidden>
-        <h1 class="title-line"><span>Ten days in a minute</span></h1>
-        <p>GraphCast can forecast ten days of weather for the entire planet in under a minute on a cloud accelerator.</p>
-      </div>
-      <div class="tv-fact hero-title" data-sheet-fact hidden>
-        <h1 class="title-line"><span>2.2 million crystals</span></h1>
-        <p>GNoME predicted 2.2 million previously unreported crystal structures. About 380,000 ranked among its most stable candidates.</p>
-      </div>
-      <div id="glide-fact" class="tv-fact hero-title" hidden>
-        <h1 class="title-line"><span>How does it fold?</span></h1>
-        <p>Give AlphaFold a string of amino acids and it predicts a three-dimensional shape. It has predicted structures for over 200 million proteins.</p>
-      </div>
+      <article class="hero-title story-card" data-sheet-fact hidden>
+        <p class="story-date">Late 2022–early 2023 · C++ &amp; Qt</p>
+        <h2>Starting again</h2>
+        <p>I installed CLion and relearned C++ from scratch. YouTube, HackerRank and LeetCode got me to console programs, tools for exploring memory and desktop apps with Qt.</p>
+        <div class="story-code">
+          <div class="story-file">LeetCode 1202 · Smallest String With Swaps</div>
+          <pre><code>dfs(start);
+sort(indices.begin(), indices.end());
+<b>for</b> (<b>int</b> i : indices) chars.push_back(s[i]);
+sort(chars.begin(), chars.end());</code></pre>
+        </div>
+        <div class="story-links">
+          <a href="%BASE_URL%journey/smallest-string-with-swaps.cpp" download>Download solution</a>
+          <a href="https://leetcode.com/problems/smallest-string-with-swaps/" target="_blank" rel="noopener noreferrer">LeetCode problem ↗</a>
+        </div>
+      </article>
+      <article class="hero-title story-card" data-sheet-fact hidden>
+        <p class="story-date">2023 · Blender</p>
+        <h2>Learning to model in 3D</h2>
+        <p>I wanted to try something I’d never done before, so I started learning Blender and 3D modeling.</p>
+        <figure class="story-media">
+          <img src="%BASE_URL%journey/blender-2023.webp" width="960" height="540" alt="Niklas’s Blender render of three red and white Poké Balls against a brick wall">
+          <figcaption>Poké Ball study · Blender</figcaption>
+        </figure>
+      </article>
+      <article class="hero-title story-card" data-sheet-fact hidden>
+        <p class="story-date">2024–2026 · Linux &amp; security</p>
+        <h2>What happens underneath?</h2>
+        <p>In 2024, I started learning debugging and reverse engineering. Then my dad helped me get started with cybersecurity. I learned Bash and broke my first Ubuntu install. In 2026, I found my first security issues in the Laby.net website and Minecraft client, including SSRF, buffer overflows and sandbox escapes.</p>
+        <figure class="story-code story-terminal">
+          <figcaption class="story-file">Terminal</figcaption>
+          <pre><code><b>curl</b> -fsSI https://example.com \
+  | <b>grep</b> -Ei '^(HTTP/|content-type:)'</code></pre>
+          <pre class="story-terminal-output"><samp>HTTP/2 <i>200</i>
+content-type: <i>text/html</i></samp></pre>
+        </figure>
+        <a href="https://tryhackme.com/p/N1KL4S" target="_blank" rel="noopener noreferrer">My TryHackMe profile ↗</a>
+      </article>
+      <article id="glide-fact" class="hero-title story-card" hidden>
+        <p class="story-date">Minecraft modding · Java</p>
+        <h2>Server-Side Fly Mod</h2>
+        <p>I made a Fabric mod that gives players flight on a server. It passed 3,500 downloads on Modrinth.</p>
+        <figure class="story-media">
+          <img src="%BASE_URL%journey/fly-mod.webp" width="350" height="195" alt="Fly Mod in use above a Minecraft landscape">
+          <figcaption>Server-Side Fly Mod · In game</figcaption>
+        </figure>
+        <a href="https://modrinth.com/mod/fly-mod" target="_blank" rel="noopener noreferrer">Open on Modrinth ↗</a>
+      </article>
       <h1 id="landing-title" class="hero-title landing-title" hidden>
-        <span class="title-line"><span>How much of the future</span></span>
-        <span class="title-line"><span>still belongs to us?</span></span>
+        <span class="title-line"><span>It started with</span></span>
+        <span class="title-line"><span>one line of C++.</span></span>
       </h1>
       <h1 id="chain-title" class="hero-title chain-title" hidden>
-        <span class="title-line"><span>What happens when</span></span>
-        <span class="title-line"><span>we hand over the wheel?</span></span>
+        <span class="title-line"><span>My dad showed me</span></span>
+        <span class="title-line"><span>where to begin.</span></span>
       </h1>
       <h1 id="release-title" class="hero-title" hidden>
-        <span class="title-line"><span>Let go</span></span>
+        <span class="title-line"><span>Then I tried it myself.</span></span>
       </h1>
       <h1 id="light-title" class="hero-title" hidden>
-        <span class="title-line"><span>What if the light</span></span>
-        <span class="title-line"><span>just went out?</span></span>
+        <span class="title-line"><span>What does a computer do</span></span>
+        <span class="title-line"><span>when you aren’t looking?</span></span>
       </h1>
-      <div class="tv-fact hero-title" data-tv-fact hidden>
-        <h1 class="title-line"><span>Is there more than us?</span></h1>
-      </div>
-      <div class="tv-fact hero-title" data-tv-fact hidden>
-        <h1 class="title-line"><span>A silent film</span></h1>
-        <p>Volunteers watched silent films in a brain scanner. A decoder trained on each viewer could describe parts of the story in words.</p>
-      </div>
-      <div class="tv-fact hero-title" data-tv-fact hidden>
-        <h1 class="title-line"><span>Two voices at once</span></h1>
-        <p>When listeners heard two stories at once, the decoder mostly recovered the one they paid attention to.</p>
-      </div>
-      <div class="tv-fact hero-title" data-tv-fact hidden>
-        <h1 class="title-line"><span>A way to go quiet</span></h1>
-        <p>Silently naming animals made the story much harder for the decoder to recover.</p>
-      </div>
+      <article class="hero-title story-card" data-tv-fact hidden>
+        <p class="story-date">Current work · C++ &amp; macOS</p>
+        <h2>Packet Flow</h2>
+        <p>I built a packet sniffer and visualizer to make network traffic visible. The television is playing the project demo.</p>
+        <figure class="story-media">
+          <img src="%BASE_URL%journey/packet-flow.webp" width="960" height="612" alt="Packet Flow’s macOS interface displaying network traffic on a map">
+        </figure>
+        <a href="https://github.com/niklasxi/packet-flow" target="_blank" rel="noopener noreferrer">Open Packet Flow ↗</a>
+      </article>
+      <article class="hero-title story-card" data-tv-fact hidden>
+        <p class="story-date">AeroAlpine · Java</p>
+        <h2>Air-Client</h2>
+        <p>In my last year of high school, a friend and I built a Minecraft client from scratch. I now maintain the project at AeroAlpine.</p>
+        <figure class="story-media">
+          <img src="%BASE_URL%journey/air-client.webp" width="960" height="642" alt="Air-Client’s custom settings interface inside Minecraft">
+        </figure>
+        <a href="https://github.com/AeroAlpine/Air-Client" target="_blank" rel="noopener noreferrer">Open Air-Client ↗</a>
+      </article>
       <h1 id="void-title" class="hero-title crane-title" hidden>
-        <span class="title-line"><span>Nothing stays nothing.</span></span>
+        <span class="title-line"><span>What do you make next?</span></span>
       </h1>
       <h1 id="crane-title" class="hero-title crane-title" hidden>
-        <span class="title-line"><span>A thousand cranes.</span></span>
-        <span class="title-line"><span>One wish.</span></span>
+        <span class="title-line"><span>Back to paper.</span></span>
+        <span class="title-line"><span>Another thing to build.</span></span>
       </h1>
       <h1 id="crane-credit" class="hero-title crane-title" hidden><span class="title-line"><span>Built by Niklas</span></span></h1>
       <h1 data-crane-ending class="hero-title crane-title" hidden>
-        <span class="title-line"><span>What did we</span></span>
-        <span class="title-line"><span>wish for?</span></span>
+        <span class="title-line"><span>From the first</span></span>
+        <span class="title-line"><span>line of C++.</span></span>
       </h1>
       <h1 data-crane-ending class="hero-title crane-title" hidden>
-        <span class="title-line"><span>A better future?</span></span>
+        <span class="title-line"><span>There’s more to learn.</span></span>
       </h1>
       <h1 data-crane-ending class="hero-title crane-title" hidden>
-        <span class="title-line"><span>May it come true.</span></span>
+        <span class="title-line"><span>There’s more to build.</span></span>
       </h1>
       <div class="action-area">
         <button id="action" type="button" disabled hidden>

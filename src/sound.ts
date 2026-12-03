@@ -1,5 +1,5 @@
 import { planeCreases } from "./paperFlight";
-import scoreUrl from "../Cold Room Tension.mp3?url";
+import { createSoundtrack, type MusicCue } from "./soundtrack";
 import oceanUrl from "./assets/ocean-waves.mp3?url";
 import thunderUrl from "./assets/dry-thunder.mp3?url";
 import splashUrl from "./assets/water-splash.mp3?url";
@@ -92,9 +92,10 @@ export function prepareSound() {
   let audio: {
     context: AudioContext;
     output: GainNode;
-    mix: DynamicsCompressorNode;
+    music: ReturnType<typeof createSoundtrack>;
   } | undefined;
   let effectsVolume = 1;
+  let musicVolume = 1;
   let surfGain: GainNode | undefined;
   let wind: { gain: GainNode; lowpass: BiquadFilterNode; stereo: StereoPannerNode } | undefined;
   let rain: { source: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode } | undefined;
@@ -136,7 +137,7 @@ export function prepareSound() {
       const output = context.createGain();
       output.gain.value = effectsVolume;
       output.connect(mix);
-      audio = { context, output, mix };
+      audio = { context, output, music: createSoundtrack(context, mix, musicVolume) };
     }
     return audio;
   }
@@ -146,52 +147,6 @@ export function prepareSound() {
     const air = buffer.getChannelData(0);
     for (let i = 0; i < air.length; i++) air[i] = Math.random() * 2 - 1;
     return buffer;
-  }
-
-  const soundtrack = new Audio();
-  soundtrack.loop = true;
-  let musicVolume = 1;
-  let musicGain: GainNode | undefined;
-  let scoreGain: GainNode | undefined;
-  let scoreFilter: BiquadFilterNode | undefined;
-  let scoreCue: keyof typeof scoreMix = "desk";
-  // Each pair controls level and high-frequency detail in the same recording.
-  const scoreMix = {
-    desk: [.32, 3900], storm: [.44, 5200], submerged: [.36, 1700],
-    flight: [.53, 15500], space: [.40, 7400], crane: [.33, 8600], rain: [.39, 3200], silent: [0, 5200],
-  } as const;
-
-  function score(cue: keyof typeof scoreMix) {
-    scoreCue = cue;
-    if (!audio || !scoreGain || !scoreFilter) return;
-    const now = audio.context.currentTime;
-    const [level, cutoff] = scoreMix[cue];
-    const gain = scoreGain.gain;
-    if (typeof gain.cancelAndHoldAtTime === "function") {
-      gain.cancelAndHoldAtTime(now);
-    } else {
-      const currentLevel = gain.value;
-      gain.cancelScheduledValues(now);
-      gain.setValueAtTime(currentLevel, now);
-    }
-    gain.linearRampToValueAtTime(level, now + (cue === "silent" ? .035 : 1.4));
-    scoreFilter.frequency.setTargetAtTime(cutoff, now, .55);
-  }
-
-  function startScore() {
-    const { context, mix } = setupAudio();
-    if (!scoreGain) {
-      soundtrack.src = scoreUrl;
-      scoreGain = context.createGain();
-      scoreGain.gain.value = 0;
-      scoreFilter = context.createBiquadFilter();
-      scoreFilter.Q.value = .5;
-      musicGain = context.createGain();
-      musicGain.gain.value = musicVolume;
-      context.createMediaElementSource(soundtrack).connect(scoreFilter).connect(scoreGain).connect(musicGain).connect(mix);
-      score(scoreCue);
-    }
-    if (soundtrack.paused) void soundtrack.play().catch(() => {});
   }
 
   function stopPaper() {
@@ -343,12 +298,12 @@ export function prepareSound() {
     if (spaceSubGain) spaceSubGain.gain.setTargetAtTime((0.044 + 0.24 * fall) * tail + 0.23 * cameraDive, now, 0.12);
     if (spaceDroneGain) spaceDroneGain.gain.setTargetAtTime((0.062 + 0.145 * fall) * tail + 0.14 * cameraDive, now, 0.15);
     spaceRumbleGain?.gain.setTargetAtTime(0.075 * fall * tail + 0.105 * cameraDive, now, 0.16);
-    if (spaceFilter) spaceFilter.frequency.setTargetAtTime(95 + 240 * fall + 380 * cameraDive, now, 0.12);
+    if (spaceFilter) spaceFilter.frequency.setTargetAtTime(95 + 240 * fall + 1100 * cameraDive, now, 0.12);
     if (spaceHumGain) {
       spaceHumGain.gain.setTargetAtTime(1 - smoothstep(13.5, 15.5, time), now, 0.15);
     }
-    if (spaceWhine) spaceWhine.frequency.setTargetAtTime(7400 - 5700 * fall, now, 0.12);
-    if (spaceWhineGain) spaceWhineGain.gain.setTargetAtTime(0.0026 * (1 - fall), now, 0.15);
+    if (spaceWhine) spaceWhine.frequency.setTargetAtTime(7400 - 5700 * smoothstep(10.65, 12.95, time), now, 0.12);
+    if (spaceWhineGain) spaceWhineGain.gain.setTargetAtTime(0.0026 * (1 - smoothstep(11.9, 13.1, time)), now, 0.15);
     if (!spaceImpacted && time >= 15.25) {
       spaceImpacted = true;
       void impact();
@@ -443,11 +398,20 @@ export function prepareSound() {
     },
     setMusicVolume(volume: number) {
       musicVolume = volume;
-      if (audio && musicGain) musicGain.gain.setTargetAtTime(volume, audio.context.currentTime, .025);
+      audio?.music.setVolume(volume);
+    },
+    music(cue: MusicCue, duration?: number) {
+      audio?.music.play(cue, duration);
+    },
+    journal() {
+      const { context, music } = setupAudio();
+      music.play("journal");
+      void context.resume().catch(() => {});
     },
     cue,
     revealAbout() {
-      const { context } = setupAudio();
+      const { context, music } = setupAudio();
+      music.play("silent");
       airBuffer ??= createAirBuffer(context);
       void context.resume().then(() => cue("title")).catch(() => {});
     },
@@ -467,17 +431,9 @@ export function prepareSound() {
     endSpace(fade = 0.5) {
       stopSpace(fade);
     },
-    score,
-    startDesk() {
-      score("desk");
-      startScore();
-      const { context } = setupAudio();
-      void context.resume().catch(() => {});
-    },
     start() {
-      score("storm");
-      startScore();
-      const { context, output } = setupAudio();
+      const { context, output, music } = setupAudio();
+      music.setDepth(0);
       stopPaper();
       stopSpace(0.2);
       nextFold = nextPlaneFold = 0;
@@ -819,6 +775,7 @@ export function prepareSound() {
       surfGain.gain.linearRampToValueAtTime(2.1 * surfMix, now + 2);
     },
     setDepth(depth: number) {
+      audio?.music.setDepth(depth);
       if (!waterFilter || depth === lastDepth) return;
       lastDepth = depth;
       const frequency = surfaceHz * (submergedHz / surfaceHz) ** depth;

@@ -1,6 +1,6 @@
 # A Paper Ocean
 
-A fullscreen Three.js story about human scale and attention. A newspaper folds into a tethered paper boat, then the journey moves from ocean to space.
+A fullscreen Three.js journey through Niklas’s programming projects, from his first line of C++ to Packet Flow and AeroAlpine. A newspaper folds into a tethered paper boat, then the journey moves from ocean to space.
 
 ## Run
 
@@ -11,11 +11,11 @@ npm run dev
 
 Open Vite’s local address. Requires WebGL 2. Run `npm run build` for a production build.
 
-Click **Begin journey** or the paper, then follow the on-screen prompts. **Turn newspaper** flips the page.
+Click **Start** or the paper, then follow the on-screen prompts. **Turn newspaper** flips the page.
 
-## Screen facts
+## Personal archive
 
-Sources: [IEA Energy and AI](https://www.iea.org/reports/energy-and-ai), [Google’s Gemini prompt-energy study](https://arxiv.org/abs/2508.15734), [Imperva’s 2025 Bad Bot Report](https://www.imperva.com/resources/reports/2025-Bad-Bot-Report.pdf), [NASA on event horizons](https://science.nasa.gov/universe/black-holes/anatomy/), and [senbazuru](https://en.wikipedia.org/wiki/One_thousand_origami_cranes).
+The [Tresor](https://github.com/niklasxi/tresor) excerpt is from `main.cpp`. The Scratch images show the book that inspired the chapter and a game from Niklas’s [Scratch profile](https://scratch.mit.edu/users/nikl2/). The Python tutorial cover and Air-Client screenshot came from Niklas. The Fly Mod screenshot is from its [Modrinth gallery](https://modrinth.com/mod/fly-mod). The C++ solution in `public/journey/` is Niklas’s solution to [LeetCode 1202](https://leetcode.com/problems/smallest-string-with-swaps/). The television uses the demo from [Packet Flow](https://github.com/niklasxi/packet-flow). Replace the images and video in `public/journey/` to update those exhibits.
 
 ## Scene assets
 

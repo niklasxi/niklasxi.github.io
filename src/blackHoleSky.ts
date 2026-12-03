@@ -19,7 +19,7 @@ const skyFragment = `
   uniform vec2 uViewport, uCenter;
   uniform vec4 uView;
   uniform float uTime;
-  uniform float uVisibility;
+  uniform float uVisibility, uShutter;
   const float pi = 3.14159265359;
   const float turn = 2.0 * pi;
   const float focalLength = 1.18;
@@ -78,7 +78,13 @@ const skyFragment = `
     float heat = clamp(temperature * doppler * (0.72 + 0.30*clouds), 0.0, 1.0);
     vec3 gas = mix(vec3(0.67,0.23,0.082), vec3(1.0,0.70,0.42), smoothstep(0.12,0.68,heat));
     gas = mix(gas, vec3(1.0,0.95,0.83), smoothstep(0.64,1.0,heat));
+    // Hot pockets orbit faster at the inner edge. Shear pulls their
+    // light into thin arcs visible again in the far-side lensed image.
+    float spiral = phase - 4.8*lr + .32*eddy;
+    float knot = pow(.5+.5*cos(3.*spiral),10.) * exp(-4.2*lr);
+    float filament = pow(.5+.5*cos(29.*lr + 2.*phase + 4.*folds),5.);
     float radiance = 2.05 * temperature * density * doppler*doppler*doppler;
+    radiance *= .92 + knot*(1.3+.95*filament) + .28*filament;
     return vec4(gas * radiance, edge * (0.66 + 0.32*clouds));
   }
 
@@ -107,7 +113,15 @@ const skyFragment = `
     vec3 direction = normalize(skyRay + .72 * bend * (bent - straight));
     vec2 fieldUv = vec2(.5 + atan(direction.x, -direction.z) / pi,
       .55 + asin(clamp(direction.y,-1.,1.)) * .82);
-    vec3 color = texture2D(uField, fieldUv).rgb * mix(1.0, escape.a, bend);
+    vec3 field = texture2D(uField, fieldUv).rgb;
+    if (uShutter > .001) {
+      // Short exposure along the orbit, bending the trail around the shadow.
+      vec2 trail = uShutter * (vec2(.004, 0.) + .003 * vec2(-q.y, q.x) / (1. + slope));
+      field = .40 * field + .30 * texture2D(uField, fieldUv - trail * .33).rgb
+            + .20 * texture2D(uField, fieldUv - trail * .67).rgb
+            + .10 * texture2D(uField, fieldUv - trail).rgb;
+    }
+    vec3 color = field * mix(1.0, escape.a, bend);
     if (slope < maximumSlope) {
       float crossing = firstCrossing(eye, tangent);
       vec4 nearDisk = emission(diskHit(eye, tangent, rayIndex, crossing));
@@ -119,6 +133,10 @@ const skyFragment = `
 
       float halo = exp(-26.0 * abs(slope - 0.167)) * smoothstep(0.13, 0.18, slope);
       float haze = exp(-7.0 * slope - 12.0 * abs(q.y)) * smoothstep(0.19, 0.30, slope);
+      // A narrow critical curve remains legible as the disk sweeps past.
+      float critical = abs(slope - .155);
+      float ring = exp(-critical / max(.0018, fwidth(slope))) + .24*exp(-critical/.012);
+      color += vec3(1.,.61,.32)*ring*(.09+.13*uShutter)*(.7+.3*tangent.x);
       color += vec3(1.0,0.48,0.24) * (0.004 * halo + 0.010 * haze);
     }
     gl_FragColor = vec4(1.0 - exp(-color * 1.12), 1.0);
@@ -155,6 +173,7 @@ export function createBlackHoleSky() {
     uView: { value: new T.Vector4(0, 0.067, 0.148, 1) },
     uTime: { value: 0 },
     uVisibility: { value: 1 },
+    uShutter: { value: 0 },
   };
   const geometry = new T.PlaneGeometry(2, 2);
   const material = new T.ShaderMaterial({
@@ -165,12 +184,13 @@ export function createBlackHoleSky() {
   mesh.name = "Lensed deep field";
   mesh.frustumCulled = false;
   mesh.renderOrder = -10000;
-  function update(renderer: T.WebGLRenderer, seconds: number, center: T.Vector2, view: T.Vector4, visibility: number) {
+  function update(renderer: T.WebGLRenderer, seconds: number, center: T.Vector2, view: T.Vector4, visibility: number, shutter: number) {
     renderer.getDrawingBufferSize(uniforms.uViewport.value);
     uniforms.uCenter.value.copy(center);
     uniforms.uView.value.copy(view);
     uniforms.uTime.value = seconds;
     uniforms.uVisibility.value = visibility;
+    uniforms.uShutter.value = shutter;
   }
 
   function dispose() {

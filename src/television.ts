@@ -60,6 +60,8 @@ export async function loadTelevision() {
     uTime: { value: 0 },
     uStatic: { value: 1 },
     uReduced: { value: false },
+    uFailure: { value: 0 },
+    uFit: { value: new T.Vector2(1, 1) },
     uLinearSample: { value: false },
   };
   const tube = new T.ShaderMaterial({
@@ -73,8 +75,9 @@ export async function loadTelevision() {
     `,
     fragmentShader: `
       uniform sampler2D uSignal;
-      uniform float uTime, uStatic;
+      uniform float uTime, uStatic, uFailure;
       uniform bool uReduced, uLinearSample;
+      uniform vec2 uFit;
       varying vec2 vUv;
       #include <common>
       float noise(vec2 cell) {
@@ -95,8 +98,20 @@ export async function loadTelevision() {
         float pixelsPerSample = 1.0 / max(fwidth(vUv.y) * 360.0, .0001);
         snow = mix(.40, snow, smoothstep(.35, 1.2, pixelsPerSample));
         vec2 sampleUv = clamp(vUv + vec2((row - .5) * uStatic * .017, 0.), 0.0, 1.0);
+        // Horizontal sync slips before the deflection coils lose height.
+        float tear = exp(-24. * abs(vUv.y - fract(.29*uTime)));
+        sampleUv.x = clamp(sampleUv.x + uFailure*(.018 + .12*tear),0.,1.);
+        vec2 pictureUv = (sampleUv - .5) * uFit + .5;
+        vec2 overscan = abs(pictureUv - .5);
+        float picture = 1. - smoothstep(.49, .501, max(overscan.x, overscan.y));
+        sampleUv = clamp(pictureUv, 0., 1.);
         vec3 signal = texture2D(uSignal, sampleUv).rgb;
+        if (uFailure > .001) {
+          signal.r = texture2D(uSignal, clamp(sampleUv + vec2(.015*uFailure,0.),0.,1.)).r;
+          signal.b = texture2D(uSignal, clamp(sampleUv - vec2(.012*uFailure,0.),0.,1.)).b;
+        }
         if (uLinearSample) signal = sRGBTransferOETF(vec4(signal, 1.0)).rgb;
+        signal *= picture;
         float luma = dot(signal, vec3(.2126, .7152, .0722));
         signal = mix(vec3(luma), signal, .90);
         float line = .5 + .5 * cos(6.283185 * vUv.y * 360.);
@@ -104,6 +119,10 @@ export async function loadTelevision() {
         phosphor *= 1.0 - .09 * line * smoothstep(1.4, 4., pixelsPerSample);
         float edge = smoothstep(.53, 1.35, dot(centered, centered) * .65);
         phosphor *= 1.0 - .23 * edge;
+        float collapse = smoothstep(.3,.88,uFailure);
+        float beam = exp(-abs(centered.y)*65.);
+        phosphor = mix(phosphor,vec3(.58,.91,1.)*beam,collapse);
+        phosphor *= 1.-smoothstep(.82,1.,uFailure);
         gl_FragColor = vec4(phosphor * .94 + vec3(.009, .012, .013), 1.0);
       }
     `,
@@ -114,10 +133,13 @@ export async function loadTelevision() {
   const screenCenter = new T.Vector3();
   return {
     object: root, screenCenter, screenWidth: screenSize.x, screenHeight: screenSize.y,
-    setSignal(texture: T.Texture, time: number, staticAmount: number, reduced: boolean) {
+    setSignal(texture: T.Texture, time: number, staticAmount: number, reduced: boolean, failure: number, aspect: number) {
       uniforms.uSignal.value = texture;
       uniforms.uTime.value = time;
       uniforms.uStatic.value = staticAmount;
+      uniforms.uFailure.value = failure;
+      const ratio = aspect / (screenSize.x / screenSize.y);
+      uniforms.uFit.value.set(Math.max(1, 1 / ratio), Math.max(1, ratio));
       uniforms.uReduced.value = reduced;
       uniforms.uLinearSample.value = texture.colorSpace === T.SRGBColorSpace;
     },

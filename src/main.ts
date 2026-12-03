@@ -53,7 +53,7 @@ const button = document.querySelector<HTMLButtonElement>("#action")!;
 const skipSequence = document.querySelector<HTMLButtonElement>("#skip-sequence")!;
 const narration = document.querySelector<HTMLElement>("#narration")!;
 const driftHeadings =
-  document.querySelectorAll<HTMLHeadingElement>(".drift-heading");
+  document.querySelectorAll<HTMLElement>(".drift-heading");
 const lastDriftHeading = driftHeadings.length - 1;
 const landingTitle = document.querySelector<HTMLHeadingElement>("#landing-title")!;
 const chainTitle = document.querySelector<HTMLHeadingElement>("#chain-title")!;
@@ -94,11 +94,9 @@ async function start() {
   }
   bindVolume("music-volume", sound.setMusicVolume);
   bindVolume("effects-volume", sound.setEffectsVolume);
-  document.querySelector("#turn-newspaper")!.addEventListener("click", sound.startDesk);
-  document.querySelector("#about-button")!.addEventListener("click", () => {
-    sound.score("silent");
-    sound.revealAbout();
-  });
+  document.querySelector("#turn-newspaper")!.addEventListener("click", sound.journal);
+  document.querySelector("#begin-journey")!.addEventListener("click", sound.journal);
+  document.querySelector("#about-button")!.addEventListener("click", sound.revealAbout);
   const visibleHeroes = new Set<Element>();
   const heroChanges = new MutationObserver(records => {
     for (const { target } of records) {
@@ -314,16 +312,8 @@ async function start() {
     age = 0;
     stageDuration = duration;
     canvas.dataset.stage = s;
-    switch (s) {
-      case "intro": case "surface": sound.score("storm"); break;
-      case "descending": case "anchored": sound.score("submerged"); break;
-      case "releasing": case "drift": case "transform": case "sheet":
-      case "folding": case "flight": case "last-light": sound.score("flight"); break;
-      case "crane": sound.score("crane"); break;
-      case "blackout": sound.score("silent"); break;
-      case "space": case "tv-float": case "tv-fall":
-      case "camera-dive": case "end": sound.score("space"); break;
-    }
+    const musicDuration = s === "releasing" ? breakDelay : duration || undefined;
+    sound.music(s, musicDuration);
     releaseTitle.hidden = s !== "releasing";
     releaseTitle.style.opacity = "";
     lightTitle.hidden = s !== "last-light";
@@ -441,11 +431,11 @@ async function start() {
       folding: "The sheet folds into a paper airplane as it flies.",
       flight:
         "The paper airplane glides over the ocean toward the setting sun.",
-      "last-light": "What if the light just went out?",
+      "last-light": "What does a computer do when you aren’t looking?",
       blackout: "A sharp snap. Everything goes dark.",
       space: "Television static breaks the silence. The sunset returns on a television floating in deep space.",
-      "tv-float": "The television drifts beside a black hole. Choose End it to send it into the dark.",
-      "tv-fall": "The television falls into the black hole while the plane continues toward sunset on its screen.",
+      "tv-float": "The television plays a Packet Flow demo beside a black hole. Choose End it to send it into the dark.",
+      "tv-fall": "The television loses its signal as it falls into the black hole.",
       "camera-dive": "The viewpoint sweeps around the glowing disk and plunges toward the black hole.",
       end: "The camera crosses into darkness.",
       crane: "Four paper cranes join the lead crane in the dark. Choose Kill it to send the lead crane into the sea.",
@@ -491,6 +481,7 @@ async function start() {
     setStage("releasing", reduced ? 4.5 : 8.6);
   }
 
+  let journalRequested = false;
   function activate(event: MouseEvent) {
     if (button.disabled) return;
     if (stage !== "sheet" && stage !== "crane") sound.click();
@@ -511,11 +502,12 @@ async function start() {
       setStage("folding", timing.foldDuration);
     } else if (stage === "crane" && killAt === Infinity) {
       killAt = age;
-      sound.score("rain");
+      sound.music("rain");
       button.disabled = button.hidden = true;
       narration.textContent = "The crane crumples and falls into the sea.";
     } else if (stage === "crane") {
-      return;
+      button.hidden = button.disabled = true;
+      journalRequested = true;
     } else if (stage === "tv-float") {
       setStage("tv-fall");
     }
@@ -693,6 +685,7 @@ async function start() {
     lightTitle.hidden = true;
     glideFact.hidden = true;
     sheetFacts.forEach(card => { card.hidden = true; });
+    sound.music("unfolding", reduced ? 0.75 : 2.7);
     sound.returnToPortfolio();
     sound.cue("paper");
     sound.unfold(returnFold, reduced ? 0.75 : 2.7);
@@ -732,9 +725,10 @@ async function start() {
     ending?.dispose();
     ending = undefined;
     desk.mesh.visible = false;
-    sound.startDesk();
     returned = true;
     canvas.dataset.stage = "portfolio";
+    if (aboutPageEntry && !edition) sound.music("silent");
+    else sound.journal();
     if (edition) {
       frontPage.image = edition.canvas;
       frontPage.needsUpdate = true;
@@ -844,7 +838,7 @@ async function start() {
           case "crane":
             if (killAt === Infinity) {
               killAt = age;
-              sound.score("rain");
+              sound.music("rain");
               button.hidden = button.disabled = true;
               age += endingReduced ? 7.35 : 9.65;
             } else if (!button.hidden) {
@@ -905,11 +899,17 @@ async function start() {
       return;
     }
     if (started) age += dt;
+    if (stage === "intro" && age >= pullDuration && age - dt < pullDuration) {
+      sound.music("fold", (stageDuration - pullDuration) * .6);
+    }
     time += dt * (reduced ? 0.42 : 1);
     const facts = stage === "sheet" ? sheetFacts : stage === "tv-float" ? tvFacts : undefined;
     if (facts) {
       const active = Math.min(facts.length - 1, Math.floor(age / 8));
-      if (facts[active].hidden) facts.forEach((card, i) => { card.hidden = i !== active; });
+      const current = facts.find(card => !card.hidden);
+      if (facts[active].hidden && !current?.contains(document.activeElement)) {
+        facts.forEach((card, i) => { card.hidden = i !== active; });
+      }
     }
     if (stage === "flight" && age >= glideDuration) setStage("last-light", reduced ? 2.8 : 4.3);
     if (stage === "last-light" && age >= stageDuration) setStage("blackout", reduced ? 0.65 : 1.15);
@@ -958,15 +958,17 @@ async function start() {
           }
         });
       }
-      if (done) {
-        if (killAt !== Infinity) {
+      if (done && killAt !== Infinity) {
+        if (journalRequested) {
+          journalRequested = false;
           sound.returnToPortfolio();
           sound.newspaperFlash();
           showPortfolio(revealFinalEdition(canvas, new Date()));
         } else if (button.hidden) {
-          button.querySelector("span")!.textContent = "Drop it into the ocean";
+          button.querySelector("span")!.textContent = "Reveal journal";
           button.hidden = button.disabled = false;
-          narration.textContent = "The paper crane waits above the ocean. Drop it into the sea to print the final journal.";
+          narration.textContent = "Choose Reveal journal to print this ocean view on the final edition.";
+          if (keyboardAction) button.focus({ preventScroll: true });
         }
       }
       return;
@@ -1036,9 +1038,10 @@ async function start() {
       if (progress >= 1) releaseTitle.hidden = true;
     }
 
-    if (stage === "drift" && headingIndex < lastDriftHeading && age - headingSince >= 3.5) {
+    if (stage === "drift" && headingIndex < lastDriftHeading && age - headingSince >= 6.5
+      && !driftHeadings[headingIndex].contains(document.activeElement)) {
       const current = driftHeadings[headingIndex];
-      const fade = reduced ? 1 : ease(3.5, 4, age - headingSince);
+      const fade = reduced ? 1 : ease(6.5, 7, age - headingSince);
       current.style.opacity = String(1 - fade);
       if (fade === 1) {
         current.hidden = true;
@@ -1142,6 +1145,7 @@ async function start() {
         if (justBroke) {
           releaseWaveTime = time;
           sound.release();
+          if (stage === "releasing") sound.music("resurface");
           sound.calmStorm(reduced ? 1.6 : 8.5);
           atBreakX = bx;
           atBreakZ = bz;

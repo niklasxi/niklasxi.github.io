@@ -5,6 +5,7 @@ import { printAboutPage } from "./aboutPagePrint";
 export const portfolio = document.querySelector<HTMLElement>("#portfolio")!;
 const sheet = document.querySelector<HTMLButtonElement>("#newspaper-sheet")!;
 const turn = document.querySelector<HTMLButtonElement>("#turn-newspaper")!;
+const startNewspaper = document.querySelector<HTMLButtonElement>("#start-newspaper")!;
 const beginJourney = document.querySelector<HTMLButtonElement>("#begin-journey")!;
 export const newspaper = sheet.querySelector<HTMLImageElement>(".newspaper-front")!;
 export const reversePage = sheet.querySelector<HTMLImageElement>(".newspaper-back")!;
@@ -27,17 +28,13 @@ export async function showAbout(restoring = false) {
   }
 }
 about.addEventListener("click", () => { void showAbout(); });
-beginJourney.addEventListener("click", () => {
-  dialog.close();
-  sheet.focus({ preventScroll: true });
-});
 dialog.addEventListener("cancel", event => {
   if (dialog.getAttribute("aria-busy") === "true") event.preventDefault();
 });
 void showAbout();
 const finalEdition = sheet.querySelector<HTMLCanvasElement>(".newspaper-final")!;
 reversePage.src = backPageUrl;
-let frontLabel = "Fold the newspaper. Front page: AI Harvesting Humans.";
+let frontLabel = "Fold the newspaper. Front page: Learning by Building.";
 
 let backFacing = false;
 let turnTimer = 0;
@@ -51,7 +48,7 @@ function showSide(back: boolean) {
   backFacing = back;
   sheet.dataset.side = back ? "back" : "front";
   sheet.setAttribute("aria-label", back
-    ? "Fold the newspaper. Reverse page: The Last Offline District."
+    ? "Fold the newspaper. Reverse page: The Things I Built."
     : frontLabel);
   turn.setAttribute("aria-pressed", String(back));
 }
@@ -72,9 +69,9 @@ turn.addEventListener("click", () => {
 });
 
 export function revealFinalEdition(frame: HTMLCanvasElement, completedAt: Date) {
-  const { utc, cover } = printFinalEdition(finalEdition, newspaper, frame, completedAt);
-  frontLabel = "Fold the newspaper. Final edition: The last human has died. "
-    + "Final heartbeat at " + utc + ". By ChatGPT COSMOS. No delivery addresses remain.";
+  const { utc, cover } = printFinalEdition(finalEdition, frame, completedAt);
+  frontLabel = "Fold the newspaper. Final edition: Still Building, by Niklas. "
+    + "Cover photograph taken at " + utc + ".";
   newspaper.hidden = true;
   finalEdition.hidden = false;
   return { canvas: finalEdition, cover };
@@ -85,6 +82,7 @@ export function resetNewspaper() {
   showSide(false);
   sheet.disabled = false;
   turn.hidden = turn.disabled = false;
+  startNewspaper.hidden = startNewspaper.disabled = false;
   beginJourney.hidden = beginJourney.disabled = false;
   about.hidden = about.disabled = false;
   sheet.focus({ preventScroll: true });
@@ -95,6 +93,7 @@ export async function zoomOutFromCover(cover: ReturnType<typeof revealFinalEditi
   showSide(false);
   sheet.disabled = true;
   turn.hidden = turn.disabled = true;
+  startNewspaper.hidden = startNewspaper.disabled = true;
   beginJourney.hidden = beginJourney.disabled = true;
   about.hidden = true;
   const page = sheet.getBoundingClientRect();
@@ -135,25 +134,23 @@ export function waitForPortfolioClick(onActivate: () => void) {
     function finish(entry: PortfolioEntry) {
       finishTurn();
       portfolio.removeEventListener("click", activate);
-      dialog.removeEventListener("click", activateAbout);
-      sheet.disabled = turn.disabled = beginJourney.disabled = about.disabled = true;
+      beginJourney.removeEventListener("click", activateAbout);
+      sheet.disabled = turn.disabled = startNewspaper.disabled = beginJourney.disabled = about.disabled = true;
       onActivate();
       resolve(entry);
     }
     function activate(event: MouseEvent) {
       const control = event.target instanceof Element ? event.target.closest("button, a") : null;
-      if (control && control !== sheet) return;
+      if (control && control !== sheet && control !== startNewspaper) return;
       finish({ source: "newspaper", backFacing });
     }
-    function activateAbout(event: MouseEvent) {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target || !dialog.open || event.defaultPrevented) return;
-      if (target.closest("a, button, form, h1, p, dt, dd") || getSelection()?.isCollapsed === false) return;
+    function activateAbout() {
+      if (!dialog.open) return;
       dialog.setAttribute("aria-busy", "true");
       dialog.inert = true;
       finish({ source: "about" });
     }
     portfolio.addEventListener("click", activate);
-    dialog.addEventListener("click", activateAbout);
+    beginJourney.addEventListener("click", activateAbout);
   });
 }
